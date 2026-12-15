@@ -57,14 +57,21 @@ class InstallerTest extends TestCase
         $yiiDir = $this->vendorDir . '/yiisoft/yii2';
         mkdir($yiiDir, 0777, true);
         foreach (self::BASE_YII_FILES as $file) {
-            file_put_contents($yiiDir . '/' . $file, "<?php\n\nclass Framework\n{\n}\n");
+            file_put_contents($yiiDir . '/' . $file, "<?php\n\n// framework $file\n");
         }
 
         $this->invokeMethod($this->getInstaller(), 'removeBaseYiiFiles');
 
         foreach (self::BASE_YII_FILES as $file) {
-            $this->assertFileExists($yiiDir . '/' . $file);
+            $this->assertStringEqualsFile($yiiDir . '/' . $file, "<?php\n\n// framework $file\n");
         }
+    }
+
+    public function testRemoveBaseYiiFilesWithoutYii2Directory(): void
+    {
+        $this->invokeMethod($this->getInstaller(), 'removeBaseYiiFiles');
+
+        $this->assertDirectoryDoesNotExist($this->vendorDir . '/yiisoft/yii2');
     }
 
     /**

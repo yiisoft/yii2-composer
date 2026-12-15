@@ -277,7 +277,11 @@ EOF
                 unlink($yiiDir . '/' . $file);
             }
         }
-        if (is_dir($yiiDir) && count(scandir($yiiDir)) === 2) {
+        if (!is_dir($yiiDir)) {
+            return;
+        }
+        $entries = scandir($yiiDir);
+        if ($entries !== false && count($entries) === 2) {
             rmdir($yiiDir);
         }
     }
