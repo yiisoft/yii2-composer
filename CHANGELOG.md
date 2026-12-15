@@ -7,6 +7,7 @@ Yii Framework 2 composer extension Change Log
 - Enh #47: Applying Yii2 coding standards (@s1lver)
 - Enh #47: Raise min version to PHP 7.4 (@s1lver)
 - Enh #47: Raise min version `composer-plugin-api` to 2.0 (@s1lver)
+- Bug #52: `Yii.php`, `BaseYii.php` and `classes.php` are no longer lost when Composer 2 replaces `yiisoft/yii2` with `yiisoft/yii2-dev` or back in one batch (lav45)
 
 
 2.0.11 February 13, 2025

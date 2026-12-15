@@ -11,6 +11,7 @@ namespace yii\composer;
 use Composer\Package\PackageInterface;
 use Composer\Installer\LibraryInstaller;
 use Composer\Repository\InstalledRepositoryInterface;
+use Composer\Repository\RepositoryInterface;
 use Composer\Script\CommandEvent;
 use Composer\Script\Event;
 use Composer\Util\Filesystem;
@@ -24,6 +25,7 @@ class Installer extends LibraryInstaller
 {
     public const EXTRA_BOOTSTRAP = 'bootstrap';
     public const EXTENSION_FILE = 'yiisoft/extensions.php';
+    private const BASE_YII_LINK = 'This is a link provided by the yiisoft/yii2-dev package via yii2-composer plugin.';
 
     /**
      * @inheritdoc
@@ -234,11 +236,12 @@ class Installer extends LibraryInstaller
         if (!file_exists($yiiDir)) {
             mkdir($yiiDir, 0777, true);
         }
+        $link = self::BASE_YII_LINK;
         foreach (['Yii.php', 'BaseYii.php', 'classes.php'] as $file) {
             file_put_contents($yiiDir . '/' . $file, <<<EOF
 <?php
 /**
- * This is a link provided by the yiisoft/yii2-dev package via yii2-composer plugin.
+ * $link
  *
  * @link https://www.yiiframework.com/
  * @copyright Copyright (c) 2008 Yii Software LLC
@@ -252,17 +255,52 @@ EOF
         }
     }
 
+    /**
+     * Writes the links of yiisoft/yii2-dev again after yiisoft/yii2 is uninstalled.
+     * Composer 2 uninstalls yiisoft/yii2 in parallel with installing yiisoft/yii2-dev in the same batch,
+     * so removing the yiisoft/yii2 directory may delete the links already written by the yii2-dev install.
+     * @param RepositoryInterface $repo the local repository after the batch
+     * @return void
+     */
+    public function restoreBaseYiiLinks(RepositoryInterface $repo)
+    {
+        if ($repo->findPackage('yiisoft/yii2-dev', '*') !== null) {
+            $this->linkBaseYiiFiles();
+        }
+    }
+
     protected function removeBaseYiiFiles()
     {
         $yiiDir = $this->vendorDir . '/yiisoft/yii2';
         foreach (['Yii.php', 'BaseYii.php', 'classes.php'] as $file) {
-            if (file_exists($yiiDir . '/' . $file)) {
+            if ($this->isBaseYiiLink($yiiDir . '/' . $file)) {
                 unlink($yiiDir . '/' . $file);
             }
         }
-        if (file_exists($yiiDir)) {
+        if (!is_dir($yiiDir)) {
+            return;
+        }
+        $entries = scandir($yiiDir);
+        if ($entries !== false && count($entries) === 2) {
             rmdir($yiiDir);
         }
+    }
+
+    /**
+     * Whether the file is a link written by linkBaseYiiFiles().
+     * Composer 2 uninstalls yiisoft/yii2-dev in parallel with installing yiisoft/yii2 in its place,
+     * so the directory may already hold the framework files, which must stay.
+     * @param string $path
+     * @return bool
+     */
+    private function isBaseYiiLink($path)
+    {
+        if (!is_file($path)) {
+            return false;
+        }
+        $content = file_get_contents($path);
+
+        return $content !== false && strpos($content, self::BASE_YII_LINK) !== false;
     }
 
     /**

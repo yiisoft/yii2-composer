@@ -9,6 +9,7 @@
 namespace yii\composer;
 
 use Composer\Composer;
+use Composer\DependencyResolver\Operation\UninstallOperation;
 use Composer\DependencyResolver\Operation\UpdateOperation;
 use Composer\EventDispatcher\EventSubscriberInterface;
 use Composer\Installer\PackageEvent;
@@ -79,10 +80,24 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     {
         return [
             PackageEvents::POST_PACKAGE_UPDATE => 'checkPackageUpdates',
+            PackageEvents::POST_PACKAGE_UNINSTALL => 'restoreBaseYiiLinks',
             ScriptEvents::POST_UPDATE_CMD => 'showUpgradeNotes',
         ];
     }
 
+
+    /**
+     * Listen to POST_PACKAGE_UNINSTALL event and restore the links of yiisoft/yii2-dev removed with yiisoft/yii2.
+     * @param PackageEvent $event
+     * @return void
+     */
+    public function restoreBaseYiiLinks(PackageEvent $event)
+    {
+        $operation = $event->getOperation();
+        if ($operation instanceof UninstallOperation && $operation->getPackage()->getName() === 'yiisoft/yii2') {
+            $this->_installer->restoreBaseYiiLinks($event->getLocalRepo());
+        }
+    }
 
     /**
      * Listen to POST_PACKAGE_UPDATE event and take note of the package updates.
